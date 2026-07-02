@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="MechanicFinderPro Dashboard - Find mechanics, book services">
+    <title>Dashboard — MechanicFinderPro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
+</head>
+<body class="dashboard-body dark-mode">
+    <!-- =========================================================================
+         Animated Background
+         ========================================================================= -->
+    <div class="bg-animation dashboard-bg">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <!-- =========================================================================
+         Toast Notifications
+         ========================================================================= -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- =========================================================================
+         Dashboard Navbar
+         ========================================================================= -->
+    <nav class="navbar dashboard-navbar" id="dashboard-navbar">
+        <div class="nav-container">
+            <a href="/dashboard" class="nav-logo">
+                <div class="logo-icon">🔧</div>
+                <span>MechanicFinder<span style="color: var(--primary-light);">Pro</span></span>
+            </a>
+
+            <div class="nav-links" id="dashboard-nav-links">
+                <a href="/dashboard" class="active">Dashboard</a>
+                <a href="/#mechanics-section">Find Mechanics</a>
+                <a href="#" onclick="showMyBookings()">My Bookings</a>
+                <a href="#" onclick="ProfileModule.showProfile()">Profile</a>
+            </div>
+
+            <div class="nav-cta" id="dashboard-nav-cta">
+                <!-- Notification Bell -->
+                <div class="notif-bell-container" onclick="NotificationClient.toggleDropdown()">
+                    <button class="btn-login" title="Notifications" style="font-size:1.2rem;padding:0.4rem 0.6rem;">
+                        🔔
+                    </button>
+                    <span class="notif-badge" id="notif-badge" style="display:none;">0</span>
+                    <!-- Dropdown -->
+                    <div class="notif-dropdown" id="notif-dropdown">
+                        <div class="notif-dropdown-header">
+                            <span style="font-weight:600;">Notifications</span>
+                            <div style="display:flex;gap:0.5rem;">
+                                <button class="notif-action-btn" onclick="event.stopPropagation();NotificationClient.markAllAsRead()" title="Mark all as read">✓ All</button>
+                                <button class="notif-action-btn" onclick="event.stopPropagation();NotificationClient.openPreferences()" title="Notification settings">⚙️</button>
+                            </div>
+                        </div>
+                        <div class="notif-dropdown-body" id="notif-list">
+                            <div style="text-align:center;padding:2rem 1rem;color:var(--text-muted);">
+                                <p style="font-size:0.85rem;margin:0;">Loading...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn-login theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
+                    <span id="theme-icon">🌙</span>
+                </button>
+                <span style="color: var(--text-muted); font-size: 0.85rem;" id="dashboard-user-name">👋 Loading...</span>
+                <button class="btn-signup" onclick="handleDashboardLogout()" style="padding: 0.4rem 1.2rem; font-size: 0.85rem;">
+                    Logout
+                </button>
+            </div>
+
+            <div class="menu-toggle" id="dashboard-menu-toggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- =========================================================================
+         Dashboard Main Content
+         ========================================================================= -->
+    <main class="dashboard-main">
+
+        <!-- =============================================================
+             Welcome Card + Location Row
+             ============================================================= -->
+        <div class="dashboard-top-row fade-in-visible">
+
+            <!-- Welcome Card -->
+            <div class="welcome-card glass" id="welcome-card">
+                <div class="welcome-avatar" id="welcome-avatar">👤</div>
+                <div class="welcome-text">
+                    <p class="welcome-greeting" id="welcome-greeting">Good Morning!</p>
+                    <h1 class="welcome-name" id="welcome-name">Welcome back!</h1>
+                    <p class="welcome-subtitle" id="welcome-subtitle">Ready to find a mechanic today?</p>
+                </div>
+                <div class="welcome-stats">
+                    <div class="welcome-stat">
+                        <span class="stat-icon">🔧</span>
+                        <span class="stat-val" id="stat-bookings">0</span>
+                        <span class="stat-lbl">Bookings</span>
+                    </div>
+                    <div class="welcome-stat">
+                        <span class="stat-icon">⭐</span>
+                        <span class="stat-val" id="stat-reviews">0</span>
+                        <span class="stat-lbl">Reviews</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Location Card -->
+            <div class="location-card glass" id="location-card">
+                <div class="location-header">
+                    <span class="location-icon">📍</span>
+                    <h3>Your Location</h3>
+                </div>
+                <div class="location-body">
+                    <p class="location-name" id="location-name">
+                        <span class="loader" style="width:16px;height:16px;border-width:2px;"></span>
+                        Detecting location...
+                    </p>
+                    <p class="location-coords" id="location-coords"></p>
+                    <p class="location-time" id="location-time"></p>
+                </div>
+                <div class="location-actions">
+                    <button class="btn-location" onclick="refreshLocation()">
+                        <span>🔄</span> Refresh
+                    </button>
+                    <button class="btn-location" onclick="searchNearby()">
+                        <span>🔍</span> Search Nearby
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- =============================================================
+             Search Vehicle Section
+             ============================================================= -->
+        <div class="dashboard-section fade-in-visible">
+            <div class="section-header">
+                <h2>🔍 <span class="gradient-text">Search Vehicle Service</span></h2>
+                <p>Select your vehicle type to find the best mechanics near you</p>
+            </div>
+
+            <div class="vehicle-search-container glass">
+                <div class="vehicle-search-bar">
+                    <div class="search-icon">🔧</div>
+                    <input type="text" id="vehicle-search-input"
+                           placeholder="What service do you need? (e.g., Engine Repair, Oil Change, AC Service...)"
+                           class="vehicle-search-input" />
+                    <button class="btn-search-vehicle" onclick="handleVehicleSearch()">
+                        <span>🔍</span> Search
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================================================
+             Vehicle Selection - Bike / Car
+             ============================================================= -->
+        <div class="dashboard-section fade-in-visible">
+            <div class="section-header">
+                <h2>🚗 <span class="gradient-text">Select Your Vehicle</span></h2>
+                <p>Choose your vehicle type to get personalized mechanic recommendations</p>
+            </div>
+
+            <div class="vehicle-cards">
+                <!-- Bike Card -->
+                <div class="vehicle-card glass" id="vehicle-bike" onclick="selectVehicle('bike')">
+                    <div class="vehicle-icon">🏍️</div>
+                    <h3>Bike</h3>
+                    <p class="vehicle-desc">Motorcycles, Scooters &amp; Two-Wheelers</p>
+                    <ul class="vehicle-services">
+                        <li>🔧 Engine Service</li>
+                        <li>⚡ Electrical Repair</li>
+                        <li>🛞 Tire Change</li>
+                        <li>🛡️ Brake Service</li>
+                    </ul>
+                    <button class="btn-vehicle-select" id="btn-select-bike">
+                        <span>Select Bike</span>
+                        <span class="btn-arrow">→</span>
+                    </button>
+                    <div class="vehicle-selected-badge" id="badge-bike">✓ Selected</div>
+                </div>
+
+                <!-- Car Card -->
+                <div class="vehicle-card glass" id="vehicle-car" onclick="selectVehicle('car')">
+                    <div class="vehicle-icon">🚗</div>
+                    <h3>Car</h3>
+                    <p class="vehicle-desc">Sedans, SUVs, Hatchbacks &amp; Luxury Cars</p>
+                    <ul class="vehicle-services">
+                        <li>🔧 Engine Diagnostics</li>
+                        <li>❄️ AC Service</li>
+                        <li>🔄 Oil Change</li>
+                        <li>🛞 Wheel Alignment</li>
+                    </ul>
+                    <button class="btn-vehicle-select" id="btn-select-car">
+                        <span>Select Car</span>
+                        <span class="btn-arrow">→</span>
+                    </button>
+                    <div class="vehicle-selected-badge" id="badge-car">✓ Selected</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================================================
+             Quick Actions Section
+             ============================================================= -->
+        <div class="dashboard-section fade-in-visible">
+            <div class="section-header">
+                <h2>⚡ <span class="gradient-text">Quick Actions</span></h2>
+                <p>Everything you need at your fingertips</p>
+            </div>
+
+            <div class="quick-actions-grid">
+                <button class="quick-action-card glass" onclick="window.location.href='/#mechanics-section'">
+                    <div class="qa-icon">🔍</div>
+                    <div class="qa-text">
+                        <span class="qa-title">Find Mechanics</span>
+                        <span class="qa-desc">Browse all mechanics near you</span>
+                    </div>
+                    <span class="qa-arrow">→</span>
+                </button>
+
+                <button class="quick-action-card glass" onclick="showMyBookings()">
+                    <div class="qa-icon">📅</div>
+                    <div class="qa-text">
+                        <span class="qa-title">My Bookings</span>
+                        <span class="qa-desc">View and manage appointments</span>
+                    </div>
+                    <span class="qa-arrow">→</span>
+                </button>
+
+                <button class="quick-action-card glass" onclick="showProfile()">
+                    <div class="qa-icon">👤</div>
+                    <div class="qa-text">
+                        <span class="qa-title">My Profile</span>
+                        <span class="qa-desc">Update your information</span>
+                    </div>
+                    <span class="qa-arrow">→</span>
+                </button>
+
+                <button class="quick-action-card glass" onclick="window.open('/api/mechanics/top-rated?limit=10', '_blank')">
+                    <div class="qa-icon">⭐</div>
+                    <div class="qa-text">
+                        <span class="qa-title">Top Rated</span>
+                        <span class="qa-desc">See highest rated mechanics</span>
+                    </div>
+                    <span class="qa-arrow">→</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- =============================================================
+              AI Recommendation Section
+              ============================================================= -->
+        <div class="dashboard-section fade-in-visible">
+            <div class="section-header">
+                <h2>🤖 <span class="gradient-text">AI Repair Assistant</span></h2>
+                <p>Describe your problem — get instant repair suggestions, cost &amp; time estimates, and mechanic recommendations</p>
+            </div>
+
+            <div class="ai-section glass">
+                <div class="ai-input-row">
+                    <select id="ai-vehicle-type" class="glass-input ai-vehicle-select">
+                        <option value="">Select Vehicle Type</option>
+                        <option value="BIKE">🏍️ Bike</option>
+                        <option value="CAR">🚗 Car</option>
+                    </select>
+                    <input type="text" id="ai-problem-input" class="glass-input ai-problem-input"
+                           placeholder="Describe your problem... (e.g., Engine not starting, brake squeaking, AC not cooling)"
+                           onkeydown="if(event.key==='Enter') AiRecommendation.analyzeProblem()" />
+                    <button id="ai-analyze-btn" class="btn-primary ai-analyze-btn" onclick="AiRecommendation.analyzeProblem()">
+                        🔍 Analyze with AI
+                    </button>
+                </div>
+
+                <!-- Loading -->
+                <div id="ai-loading" class="ai-loading" style="display:none;">
+                    <div class="loader" style="width:36px;height:36px;border-width:3px;margin:0 auto 0.75rem;"></div>
+                    <p style="color:var(--text-muted);font-size:0.85rem;">🧠 AI is analyzing your problem...</p>
+                </div>
+
+                <!-- Results -->
+                <div id="ai-results" class="ai-results" style="display:none;">
+                    <div class="ai-results-grid">
+                        <!-- Best Match -->
+                        <div class="ai-card ai-card-suggestion">
+                            <h3 class="ai-card-title">🎯 Best Match</h3>
+                            <div id="ai-best-match"></div>
+                        </div>
+
+                        <!-- Cost Estimate -->
+                        <div class="ai-card ai-card-cost">
+                            <h3 class="ai-card-title">💰 Cost Estimate</h3>
+                            <div id="ai-cost-estimate"></div>
+                        </div>
+
+                        <!-- Time Estimate -->
+                        <div class="ai-card ai-card-time">
+                            <h3 class="ai-card-title">⏱️ Time Estimate</h3>
+                            <div id="ai-time-estimate"></div>
+                        </div>
+                    </div>
+
+                    <!-- All Suggestions -->
+                    <div id="ai-all-suggestions" class="ai-alt-list" style="display:none;"></div>
+
+                    <!-- Mechanic Recommendations -->
+                    <div class="ai-section-divider">
+                        <h3>🔧 Recommended Mechanics</h3>
+                        <p style="color:var(--text-muted);font-size:0.82rem;">Based on rating &amp; distance from your location</p>
+                    </div>
+                    <div id="ai-mechanics" class="ai-mechanics-grid"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================================================
+              Google Maps - Nearby Mechanics Section
+              ============================================================= -->
+        <div class="dashboard-section fade-in-visible">
+            <div class="section-header">
+                <h2>🗺️ <span class="gradient-text">Nearby Mechanics Map</span></h2>
+                <p>Find auto repair shops and mechanics near your current location</p>
+            </div>
+
+            <div class="map-section glass">
+                <div class="map-toolbar">
+                    <div class="map-toolbar-left">
+                        <span class="map-info-text" id="map-mechanics-count">
+                            📍 Showing mechanics near <strong id="map-location-name">your location</strong>
+                        </span>
+                    </div>
+                    <div class="map-toolbar-right">
+                        <button class="btn-map-action" onclick="recenterMap()" title="Re-center on your location">
+                            <span>📍</span> Re-center
+                        </button>
+                        <button class="btn-map-action btn-map-primary" onclick="refreshNearbyMechanics()" title="Refresh nearby mechanics">
+                            <span>🔄</span> Refresh
+                        </button>
+                    </div>
+                </div>
+                <div id="map-container" class="map-container">
+                    <div class="map-loading" id="map-loading-placeholder">
+                        <div class="loader" style="width:40px;height:40px;border-width:3px;margin:0 auto 1rem;"></div>
+                        <p style="color:var(--text-muted);">Initializing map...</p>
+                    </div>
+                </div>
+                <div class="map-footer">
+                    <div class="map-legend">
+                        <span class="legend-item"><span class="legend-dot" style="background:#4285F4;"></span> You</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#00E676;"></span> Rating ≥ 4.5</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#6C63FF;"></span> Rating ≥ 4.0</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#FFD600;"></span> Rating ≥ 3.5</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#FF6584;"></span> Rating &lt; 3.5</span>
+                    </div>
+                    <div class="map-powered">
+                        Powered by Google Maps &amp; Places API
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============================================================
+              Bike Module Section (Problem Finder Wizard)
+              ============================================================= -->
+        <div class="dashboard-section fade-in-visible" id="bike-module-section">
+        </div>
+
+        <!-- =============================================================
+             Bike Admin Panel (visible only to ADMIN users)
+             ============================================================= -->
+        <div id="bike-admin-panel" style="display:none;"></div>
+
+        <!-- =============================================================
+             Car Module Section (Problem Finder Wizard)
+             ============================================================= -->
+        <div class="dashboard-section fade-in-visible" id="car-module-section">
+        </div>
+
+        <!-- =============================================================
+             Car Admin Panel (visible only to ADMIN users)
+             ============================================================= -->
+        <div id="car-admin-panel" style="display:none;"></div>
+
+        <!-- =============================================================
+             Recent Mechanics Section
+             ============================================================= -->
+        <div class="dashboard-section fade-in-visible">
+            <div class="section-header">
+                <h2>🔥 <span class="gradient-text">Popular Mechanics</span></h2>
+                <p>Top-rated mechanics based on customer reviews</p>
+            </div>
+
+            <div class="mechanics-grid" id="dashboard-mechanics-grid">
+                <div style="grid-column: 1/-1; text-align: center; padding: 2rem;">
+                    <div class="loader" style="width: 32px; height: 32px; border-width: 3px; margin: 0 auto 1rem;"></div>
+                    <p style="color: var(--text-muted);">Loading top mechanics...</p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- =========================================================================
+         Profile Section (Full Page)
+         ========================================================================= -->
+    <div id="profile-section" style="display:none;padding:2rem 1.5rem;max-width:900px;margin:0 auto;position:relative;">
+        <!-- Close button -->
+        <button onclick="ProfileModule.hideProfile()" style="position:absolute;top:1rem;right:1rem;background:none;border:none;font-size:1.5rem;cursor:pointer;color:var(--text-muted);z-index:10;">✕</button>
+
+        <!-- Profile Header -->
+        <div id="profile-header" class="profile-header glass" style="padding:1.5rem;border-radius:16px;margin-bottom:1.5rem;"></div>
+
+        <!-- Loading -->
+        <div id="profile-loading" style="display:none;flex-direction:column;align-items:center;padding:3rem;gap:1rem;">
+            <div class="loader" style="width:40px;height:40px;border-width:4px;"></div>
+            <p style="color:var(--text-muted);">Loading profile...</p>
+        </div>
+
+        <!-- Profile Content -->
+        <div id="profile-content" style="display:none;">
+            <!-- Tabs -->
+            <div class="profile-tabs glass" style="display:flex;border-radius:12px;overflow:hidden;margin-bottom:1.5rem;">
+                <button class="profile-tab active" data-tab="edit-profile" onclick="ProfileModule.switchTab('edit-profile')">👤 Edit Profile</button>
+                <button class="profile-tab" data-tab="vehicles" onclick="ProfileModule.switchTab('vehicles')">🚗 Vehicles</button>
+                <button class="profile-tab" data-tab="bookings" onclick="ProfileModule.switchTab('bookings')">📅 Bookings</button>
+                <button class="profile-tab" data-tab="favorites" onclick="ProfileModule.switchTab('favorites')">❤️ Favorites</button>
+                <button class="profile-tab" data-tab="payments" onclick="ProfileModule.switchTab('payments')">💳 Payments</button>
+                <button class="profile-tab" data-tab="settings" onclick="ProfileModule.switchTab('settings')">⚙️ Settings</button>
+            </div>
+
+            <!-- Tab: Edit Profile -->
+            <div class="profile-tab-content active" id="profile-edit-profile">
+                <div class="ps-content glass" style="padding:1.5rem;border-radius:16px;">
+                    <h3 style="margin-top:0;">✏️ Edit Profile</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="ep-fullName" class="glass-input" placeholder="Your name" />
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="ep-email" class="glass-input" disabled style="opacity:0.6;" />
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Phone</label>
+                            <input type="tel" id="ep-phone" class="glass-input" placeholder="Phone number" />
+                        </div>
+                        <div class="form-group">
+                            <label>Address</label>
+                            <input type="text" id="ep-address" class="glass-input" placeholder="Your address" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Bio</label>
+                        <textarea id="ep-bio" class="glass-input" rows="3" placeholder="Tell us about yourself..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Profile Picture</label>
+                        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+                            <img id="ep-picture-preview" style="width:64px;height:64px;border-radius:50%;object-fit:cover;display:none;border:2px solid var(--glass-border);" alt="Preview" />
+                            <label class="btn-upload" for="ep-picture-input">📷 Upload Photo</label>
+                            <input type="file" id="ep-picture-input" accept="image/*" style="display:none;" onchange="ProfileModule.handleProfilePictureUpload(event)" />
+                        </div>
+                    </div>
+                    <button class="btn-primary" id="ep-save-btn" onclick="ProfileModule.saveProfile()" style="width:100%;">💾 Save Changes</button>
+
+                    <hr style="border-color:rgba(255,255,255,0.06);margin:1.5rem 0;">
+
+                    <h3>🔒 Change Password</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Current Password</label>
+                            <input type="password" id="ep-current-pw" class="glass-input" placeholder="Current password" />
+                        </div>
+                        <div class="form-group">
+                            <label>New Password</label>
+                            <input type="password" id="ep-new-pw" class="glass-input" placeholder="New password" />
+                        </div>
+                        <div class="form-group">
+                            <label>Confirm New Password</label>
+                            <input type="password" id="ep-confirm-pw" class="glass-input" placeholder="Confirm new password" />
+                        </div>
+                    </div>
+                    <button class="btn-primary" onclick="ProfileModule.changePassword()" style="width:100%;background:var(--secondary);">🔒 Change Password</button>
+                </div>
+            </div>
+
+            <!-- Tab: Saved Vehicles -->
+            <div class="profile-tab-content" id="profile-vehicles">
+                <div class="ps-content glass" style="padding:1.5rem;border-radius:16px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                        <h3 style="margin:0;">🚗 Saved Vehicles</h3>
+                        <button class="btn-primary" onclick="ProfileModule.showAddVehicle()" style="padding:0.4rem 1rem;font-size:0.85rem;">+ Add Vehicle</button>
+                    </div>
+                    <div id="pv-list"></div>
+                </div>
+            </div>
+
+            <!-- Tab: Bookings -->
+            <div class="profile-tab-content" id="profile-bookings">
+                <div class="ps-content glass" style="padding:1.5rem;border-radius:16px;">
+                    <h3 style="margin-top:0;">📅 Booking History</h3>
+                    <div id="pb-list"></div>
+                </div>
+            </div>
+
+            <!-- Tab: Favorites -->
+            <div class="profile-tab-content" id="profile-favorites">
+                <div class="ps-content glass" style="padding:1.5rem;border-radius:16px;">
+                    <h3 style="margin-top:0;">❤️ Favorite Mechanics</h3>
+                    <div id="pf-list"></div>
+                </div>
+            </div>
+
+            <!-- Tab: Payments -->
+            <div class="profile-tab-content" id="profile-payments">
+                <div class="ps-content glass" style="padding:1.5rem;border-radius:16px;">
+                    <h3 style="margin-top:0;">💳 Payment History</h3>
+                    <div id="pp-list"></div>
+                </div>
+            </div>
+
+            <!-- Tab: Settings -->
+            <div class="profile-tab-content" id="profile-settings">
+                <div class="ps-content glass" style="padding:1.5rem;border-radius:16px;">
+                    <h3 style="margin-top:0;">⚙️ Settings</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Theme</label>
+                            <select id="ps-theme" class="glass-input">
+                                <option value="DARK">🌙 Dark</option>
+                                <option value="LIGHT">☀️ Light</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Language</label>
+                            <select id="ps-language" class="glass-input">
+                                <option value="en">English</option>
+                                <option value="hi">हिन्दी</option>
+                            </select>
+                        </div>
+                    </div>
+                    <h4 style="margin:1rem 0 0.5rem;font-size:0.9rem;">🔔 Notification Preferences</h4>
+                    <label class="notif-pref-row" style="margin-bottom:0.5rem;">
+                        <span>📧 Email Notifications</span>
+                        <input type="checkbox" id="ps-email" checked />
+                    </label>
+                    <label class="notif-pref-row" style="margin-bottom:0.5rem;">
+                        <span>📱 SMS Notifications</span>
+                        <input type="checkbox" id="ps-sms" checked />
+                    </label>
+                    <label class="notif-pref-row" style="margin-bottom:0.5rem;">
+                        <span>📲 Push Notifications</span>
+                        <input type="checkbox" id="ps-push" checked />
+                    </label>
+                    <label class="notif-pref-row" style="margin-bottom:1rem;">
+                        <span>⏰ Booking Reminders</span>
+                        <input type="checkbox" id="ps-reminders" checked />
+                    </label>
+                    <button class="btn-primary" id="ps-save-btn" onclick="ProfileModule.saveSettings()" style="width:100%;">💾 Save Settings</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         Vehicle Modal
+         ========================================================================= -->
+    <div class="modal-overlay" id="pv-modal">
+        <div class="modal glass" style="max-width:450px;">
+            <button class="modal-close" onclick="ProfileModule.closeVehicleModal()">✕</button>
+            <div style="text-align:center;margin-bottom:1rem;">
+                <div style="font-size:2.5rem;margin-bottom:0.5rem;">🚗</div>
+                <h3 id="pv-modal-title">Add Vehicle</h3>
+            </div>
+            <input type="hidden" id="pv-id" />
+            <div class="form-group">
+                <label>Vehicle Type</label>
+                <select id="pv-type" class="glass-input">
+                    <option value="CAR">🚗 Car</option>
+                    <option value="BIKE">🏍️ Bike</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Company Name</label>
+                <input type="text" id="pv-company" class="glass-input" placeholder="e.g., Honda, Toyota" />
+            </div>
+            <div class="form-group">
+                <label>Model Name</label>
+                <input type="text" id="pv-model" class="glass-input" placeholder="e.g., City, Camry" />
+            </div>
+            <div class="form-group">
+                <label>Variant (Optional)</label>
+                <input type="text" id="pv-variant" class="glass-input" placeholder="e.g., VX, ZX" />
+            </div>
+            <div class="form-group">
+                <label>Registration Number (Optional)</label>
+                <input type="text" id="pv-reg" class="glass-input" placeholder="e.g., MH01AB1234" />
+            </div>
+            <label class="notif-pref-row" style="margin-bottom:1rem;">
+                <span>⭐ Set as primary vehicle</span>
+                <input type="checkbox" id="pv-primary" />
+            </label>
+            <button class="btn-primary" onclick="ProfileModule.saveVehicle()" style="width:100%;">💾 Save Vehicle</button>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         Notification Preferences Modal
+         ========================================================================= -->
+    <div class="modal-overlay" id="notif-pref-modal">
+        <div class="modal glass" style="max-width:450px;">
+            <button class="modal-close" onclick="NotificationClient.closePreferences()">✕</button>
+            <div style="text-align:center;margin-bottom:1.25rem;">
+                <div style="font-size:2.5rem;margin-bottom:0.5rem;">🔔</div>
+                <h2>Notification Preferences</h2>
+                <p style="color:var(--text-muted);font-size:0.85rem;">Choose how you want to receive notifications</p>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:1rem;">
+                <h4 style="margin:0;font-size:0.9rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Channels</h4>
+                <label class="notif-pref-row">
+                    <span>📱 SMS</span>
+                    <input type="checkbox" id="pref-sms" checked />
+                </label>
+                <label class="notif-pref-row">
+                    <span>📧 Email</span>
+                    <input type="checkbox" id="pref-email" checked />
+                </label>
+                <label class="notif-pref-row">
+                    <span>📲 Push (Real-time)</span>
+                    <input type="checkbox" id="pref-push" checked />
+                </label>
+
+                <hr style="border-color:rgba(255,255,255,0.06);margin:0.5rem 0;">
+
+                <h4 style="margin:0;font-size:0.9rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Notification Types</h4>
+                <label class="notif-pref-row">
+                    <span>📅 Booking Updates</span>
+                    <input type="checkbox" id="pref-booking-updates" checked />
+                </label>
+                <label class="notif-pref-row">
+                    <span>⏰ Booking Reminders</span>
+                    <input type="checkbox" id="pref-booking-reminders" checked />
+                </label>
+                <label class="notif-pref-row">
+                    <span>🔧 Mechanic Notifications</span>
+                    <input type="checkbox" id="pref-mechanic" checked />
+                </label>
+                <label class="notif-pref-row">
+                    <span>🎉 Promotions &amp; Offers</span>
+                    <input type="checkbox" id="pref-promotions" />
+                </label>
+            </div>
+
+            <button class="btn-primary" onclick="NotificationClient.savePreferences()" style="width:100%;margin-top:1.25rem;">
+                💾 Save Preferences
+            </button>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         Payment Modal
+         ========================================================================= -->
+    <div class="modal-overlay" id="payment-modal">
+        <div class="modal glass" style="max-width:480px;">
+            <button class="modal-close" onclick="PaymentModule.closePaymentModal()">✕</button>
+            <div style="text-align:center;margin-bottom:1rem;">
+                <div style="font-size:2.5rem;margin-bottom:0.5rem;">💳</div>
+                <h2>Make a Payment</h2>
+                <p style="color:var(--text-muted);font-size:0.85rem;" id="pay-shop-name">🔧 Shop Name</p>
+            </div>
+            <input type="hidden" id="pay-booking-id" />
+            <div class="form-group">
+                <label>Amount (₹)</label>
+                <input type="number" id="pay-amount" class="glass-input" placeholder="0.00" readonly style="font-size:1.2rem;font-weight:700;" />
+            </div>
+
+            <!-- Method Tabs -->
+            <div class="pay-method-tabs" style="display:flex;gap:0.5rem;margin-bottom:1rem;">
+                <button class="pay-method-tab active" data-method="UPI" onclick="PaymentModule.switchPaymentMethod('UPI')">📱 UPI</button>
+                <button class="pay-method-tab" data-method="CARD" onclick="PaymentModule.switchPaymentMethod('CARD')">💳 Card</button>
+                <button class="pay-method-tab" data-method="CASH" onclick="PaymentModule.switchPaymentMethod('CASH')">💵 Cash</button>
+            </div>
+
+            <!-- UPI Form -->
+            <div class="pay-method-form active" id="pay-form-upi">
+                <div class="form-group">
+                    <label>UPI ID (e.g., name@upi)</label>
+                    <input type="text" id="pay-upi-id" class="glass-input" placeholder="yourname@upi" />
+                </div>
+            </div>
+
+            <!-- Card Form -->
+            <div class="pay-method-form" id="pay-form-card">
+                <div class="form-group">
+                    <label>Card Number (last 4 digits minimum)</label>
+                    <input type="text" id="pay-card-number" class="glass-input" placeholder="XXXX XXXX XXXX 1234" maxlength="19" />
+                </div>
+                <div class="form-group">
+                    <label>Cardholder Name</label>
+                    <input type="text" id="pay-card-name" class="glass-input" placeholder="John Doe" />
+                </div>
+                <div class="form-group">
+                    <label>Card Type</label>
+                    <select id="pay-card-type" class="glass-input">
+                        <option value="CREDIT">💳 Credit Card</option>
+                        <option value="DEBIT">💳 Debit Card</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Cash Form -->
+            <div class="pay-method-form" id="pay-form-cash">
+                <div style="text-align:center;padding:1rem;color:var(--text-muted);">
+                    <div style="font-size:3rem;margin-bottom:0.5rem;">💵</div>
+                    <p>Pay with cash at the mechanic's shop.</p>
+                    <p style="font-size:0.85rem;">A receipt will be generated after payment.</p>
+                </div>
+            </div>
+
+            <div id="pay-error" style="display:none;color:var(--danger);font-size:0.85rem;margin-bottom:1rem;padding:0.5rem;background:rgba(255,59,48,0.1);border-radius:8px;"></div>
+            <button class="btn-primary" id="pay-submit-btn" onclick="PaymentModule.submitPayment()" style="width:100%;">💳 Pay Now</button>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         AI Recommendation Modal (for bike/car wizard integration)
+         ========================================================================= -->
+    <div class="modal-overlay" id="ai-modal">
+        <div class="modal glass" style="max-width:700px;max-height:85vh;overflow-y:auto;">
+            <button class="modal-close" onclick="AiRecommendation.closeAiModal()">✕</button>
+            <div style="text-align:center;margin-bottom:1rem;">
+                <div style="font-size:2.5rem;margin-bottom:0.5rem;">🤖</div>
+                <h2>AI Repair Assistant</h2>
+                <p style="color:var(--text-muted);font-size:0.85rem;">Smart repair suggestions + cost/time estimates</p>
+            </div>
+            <input type="hidden" id="ai-modal-vehicle-type" />
+            <div class="ai-input-row" style="margin-bottom:1rem;">
+                <textarea id="ai-modal-problem" class="glass-input" rows="2" placeholder="Describe your problem..." style="flex:1;"></textarea>
+                <button class="btn-primary" onclick="AiRecommendation.showAiModal(
+                    document.getElementById('ai-modal-vehicle-type').value,
+                    document.getElementById('ai-modal-problem').value
+                )" style="white-space:nowrap;">🔍 Analyze</button>
+            </div>
+            <div id="ai-modal-loading" style="display:none;text-align:center;padding:1rem;">
+                <div class="loader" style="width:30px;height:30px;border-width:3px;margin:0 auto 0.5rem;"></div>
+                <p style="color:var(--text-muted);font-size:0.82rem;">Analyzing...</p>
+            </div>
+            <div id="ai-modal-results"></div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         Receipt Modal
+         ========================================================================= -->
+    <div class="modal-overlay" id="receipt-modal">
+        <div class="modal glass" style="max-width:420px;">
+            <button class="modal-close" onclick="PaymentModule.closeReceiptModal()">✕</button>
+            <div id="receipt-content"></div>
+            <div style="display:flex;gap:0.5rem;margin-top:1rem;">
+                <button class="btn-primary" id="receipt-invoice-link" onclick="document.getElementById('receipt-invoice-link').href !== '#' && window.open(document.getElementById('receipt-invoice-link').href)" style="flex:1;text-align:center;">📄 View Invoice</button>
+                <button class="btn-primary" onclick="PaymentModule.closeReceiptModal()" style="flex:1;text-align:center;background:var(--secondary);">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         Footer
+         ========================================================================= -->
+    <footer class="footer dashboard-footer">
+        <div class="footer-bottom" style="max-width:1280px; margin:0 auto; padding:1.5rem 0 0; border-top: 1px solid rgba(255,255,255,0.05);">
+            <p>&copy; 2024 MechanicFinderPro. Built with ❤️ by Java_Babu</p>
+            <div class="footer-social">
+                <a href="#" aria-label="GitHub"><i class="fab fa-github"></i></a>
+                <a href="#" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- =========================================================================
+         JavaScript
+         ========================================================================= -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    <script src="/js/app.js"></script>
+    <script src="/js/dashboard.js"></script>
+    <script src="/js/notification-client.js"></script>
+    <script src="/js/profile-module.js"></script>
+    <script src="/js/maps.js"></script>
+    <script src="/js/bike-module.js"></script>
+    <script src="/js/car-module.js"></script>
+    <script src="/js/payment-module.js"></script>
+    <script src="/js/recommendation-module.js"></script>
+</body>
+</html>

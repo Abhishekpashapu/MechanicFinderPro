@@ -1,0 +1,63 @@
+# Maven
+target/
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Eclipse
+.settings/
+.project
+.classpath
+bin/
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+.*.swp
+*~
+
+# Logs
+logs/
+*.log
+log/
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Docker
+docker-compose.override.yml
+
+# Database
+*.sqlite
+*.db
+
+# Local H2 database (created by local profile)
+data/
+!data/.gitkeep
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# Temp
+tmp/
+temp/
+*.tmp

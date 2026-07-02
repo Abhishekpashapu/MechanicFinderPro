@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Invoice [[${invoiceNo}]]</title>
+    <style>
+        @page { margin: 15mm 10mm; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            font-size: 12px;
+            color: #333;
+            line-height: 1.5;
+            padding: 20px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid #6C63FF;
+        }
+        .brand h1 {
+            font-size: 22px;
+            color: #6C63FF;
+            margin: 0;
+        }
+        .brand p {
+            font-size: 11px;
+            color: #888;
+            margin: 2px 0;
+        }
+        .invoice-meta {
+            text-align: right;
+        }
+        .invoice-meta h2 {
+            font-size: 18px;
+            color: #333;
+            margin: 0 0 5px;
+        }
+        .invoice-meta table {
+            font-size: 11px;
+        }
+        .invoice-meta td {
+            padding: 1px 0 1px 10px;
+        }
+        .invoice-meta .label { color: #888; }
+        .invoice-meta .value { font-weight: 600; }
+        .parties {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+        }
+        .parties > div {
+            width: 48%;
+        }
+        .parties h3 {
+            font-size: 13px;
+            color: #6C63FF;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 4px;
+        }
+        .parties p {
+            font-size: 11px;
+            color: #555;
+            margin: 2px 0;
+        }
+        table.items {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 25px;
+        }
+        table.items th {
+            background: #6C63FF;
+            color: #fff;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 8px 10px;
+            text-align: left;
+        }
+        table.items td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #eee;
+            font-size: 11px;
+        }
+        table.items tr:last-child td {
+            border-bottom: 2px solid #6C63FF;
+        }
+        .totals {
+            text-align: right;
+            margin-bottom: 30px;
+        }
+        .totals table {
+            margin-left: auto;
+            font-size: 12px;
+        }
+        .totals td {
+            padding: 3px 0 3px 20px;
+        }
+        .totals .total-row td {
+            font-size: 15px;
+            font-weight: 700;
+            color: #6C63FF;
+            border-top: 2px solid #6C63FF;
+            padding-top: 6px;
+        }
+        .footer {
+            text-align: center;
+            font-size: 10px;
+            color: #aaa;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+            margin-top: 20px;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .badge-success { background: #d4edda; color: #155724; }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="brand">
+            <h1>🔧 MechanicFinderPro</h1>
+            <p>Professional Auto Repair Services</p>
+        </div>
+        <div class="invoice-meta">
+            <h2>INVOICE</h2>
+            <table>
+                <tr><td class="label">Invoice No:</td><td class="value" th:text="${invoiceNo}">—</td></tr>
+                <tr><td class="label">Transaction:</td><td class="value" th:text="${transactionId}">—</td></tr>
+                <tr><td class="label">Date:</td><td class="value" th:text="${date}">—</td></tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- Parties -->
+    <div class="parties">
+        <div>
+            <h3>🛠️ Service Provider</h3>
+            <p><strong th:text="${shopName}">Shop</strong></p>
+            <p th:text="${shopAddress}">Address</p>
+            <p>📞 <span th:text="${shopPhone}">Phone</span></p>
+        </div>
+        <div>
+            <h3>👤 Customer</h3>
+            <p><strong th:text="${customerName}">Name</strong></p>
+            <p>📧 <span th:text="${customerEmail}">Email</span></p>
+            <p>📞 <span th:text="${customerPhone}">Phone</span></p>
+        </div>
+    </div>
+
+    <!-- Items -->
+    <table class="items">
+        <thead>
+            <tr>
+                <th style="width:60%;">Service Description</th>
+                <th style="width:20%;">Payment Method</th>
+                <th style="width:20%;text-align:right;">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td th:text="${serviceDescription}">Mechanic Service</td>
+                <td><span th:text="${paymentMethod}">CARD</span></td>
+                <td style="text-align:right;">₹<span th:text="${#numbers.formatDecimal(amount, 1, 2)}">0.00</span></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Totals -->
+    <div class="totals">
+        <table>
+            <tr><td>Subtotal:</td><td>₹<span th:text="${#numbers.formatDecimal(amount, 1, 2)}">0.00</span></td></tr>
+            <tr><td>Tax:</td><td>₹0.00</td></tr>
+            <tr class="total-row"><td>Total:</td><td>₹<span th:text="${#numbers.formatDecimal(amount, 1, 2)}">0.00</span></td></tr>
+        </table>
+    </div>
+
+    <!-- Payment Status -->
+    <div style="text-align:center;margin-bottom:20px;">
+        <span class="badge badge-success" th:text="${paymentStatus}">COMPLETED</span>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>MechanicFinderPro — Find trusted mechanics near you</p>
+        <p>This is a computer-generated invoice. No signature required.</p>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="MechanicFinderPro - Mechanic Details Page">
+    <title id="page-title">Mechanic Details — MechanicFinderPro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
+</head>
+<body class="dashboard-body dark-mode details-page">
+
+    <!-- =========================================================================
+         Animated Background
+         ========================================================================= -->
+    <div class="bg-animation dashboard-bg">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <!-- =========================================================================
+         Toast Notifications
+         ========================================================================= -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- =========================================================================
+         Navbar
+         ========================================================================= -->
+    <nav class="navbar dashboard-navbar">
+        <div class="nav-container">
+            <a href="/dashboard" class="nav-logo">
+                <div class="logo-icon">🔧</div>
+                <span>MechanicFinder<span style="color: var(--primary-light);">Pro</span></span>
+            </a>
+
+            <div class="nav-links" id="dashboard-nav-links">
+                <a href="/dashboard">Dashboard</a>
+                <a href="/#mechanics-section">Find Mechanics</a>
+            </div>
+
+            <div class="nav-cta" id="dashboard-nav-cta">
+                <button class="btn-login theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
+                    <span id="theme-icon">🌙</span>
+                </button>
+                <button class="btn-signup" onclick="goBack()" style="padding: 0.4rem 1.2rem; font-size: 0.85rem;">
+                    ← Back
+                </button>
+            </div>
+
+            <div class="menu-toggle" id="dashboard-menu-toggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- =========================================================================
+         Main Content
+         ========================================================================= -->
+    <main class="dashboard-main" id="details-main">
+
+        <!-- Loading State -->
+        <div id="details-loading" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4rem;gap:1rem;">
+            <div class="loader" style="width:48px;height:48px;border-width:4px;"></div>
+            <p style="color:var(--text-muted);">Loading mechanic details...</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="details-error" style="display:none;text-align:center;padding:4rem;">
+            <div style="font-size:4rem;margin-bottom:1rem;">😕</div>
+            <h2>Mechanic Not Found</h2>
+            <p style="color:var(--text-muted);margin:0.5rem 0 1.5rem;" id="details-error-msg">Unable to load mechanic details.</p>
+            <button class="btn-primary" onclick="goBack()">← Go Back</button>
+        </div>
+
+        <!-- Content (hidden until loaded) -->
+        <div id="details-content" style="display:none;">
+
+            <!-- =============================================================
+                 Hero Section — Shop Image, Name, Rating, Owner, Actions
+                 ============================================================= -->
+            <div class="md-hero fade-in-visible visible">
+                <div class="md-hero-bg" id="md-hero-bg">
+                    <div class="md-hero-overlay"></div>
+                </div>
+
+                <div class="md-hero-content">
+                    <div class="md-hero-left">
+                        <div class="md-shop-image" id="md-shop-image">
+                            <div class="md-shop-image-placeholder">🔧</div>
+                        </div>
+                    </div>
+                    <div class="md-hero-center">
+                        <div class="md-badges" id="md-badges">
+                            <span class="md-badge md-badge-verified" id="md-badge-verified" style="display:none;">✓ Verified</span>
+                            <span class="md-badge md-badge-home" id="md-badge-home" style="display:none;">🏠 Home Service</span>
+                        </div>
+                        <h1 class="md-shop-name" id="md-shop-name">—</h1>
+                        <div class="md-rating-row">
+                            <div class="md-stars" id="md-stars">⭐⭐⭐⭐⭐</div>
+                            <span class="md-rating-num" id="md-rating-num">0.0</span>
+                            <span class="md-review-count" id="md-review-count">(0 reviews)</span>
+                            <span class="md-separator">•</span>
+                            <span class="md-open-status" id="md-open-status">🔴 Closed</span>
+                        </div>
+                        <div class="md-info-row">
+                            <span id="md-owner"><strong>👤 Owner:</strong> —</span>
+                            <span id="md-experience"><strong>⏳ Experience:</strong> —</span>
+                            <span id="md-specialty"><strong>🔧 Specialty:</strong> —</span>
+                        </div>
+                        <div class="md-address" id="md-address">📍 —</div>
+                        <div class="md-distance" id="md-distance" style="display:none;">📏 <span></span></div>
+                    </div>
+                    <div class="md-hero-actions" id="md-hero-actions">
+                        <a class="md-action-btn md-action-call" id="md-action-call" href="tel:">
+                            <span class="md-action-icon">📞</span>
+                            <span class="md-action-label">Call</span>
+                        </a>
+                        <button class="md-action-btn md-action-book" onclick="openBookingModal()">
+                            <span class="md-action-icon">📅</span>
+                            <span class="md-action-label">Book</span>
+                        </button>
+                        <button class="md-action-btn md-action-chat" onclick="openChatModal()">
+                            <span class="md-action-icon">💬</span>
+                            <span class="md-action-label">Chat</span>
+                        </button>
+                        <a class="md-action-btn md-action-dir" id="md-action-dir" href="#" target="_blank">
+                            <span class="md-action-icon">🗺️</span>
+                            <span class="md-action-label">Navigate</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- =============================================================
+                 Details Tabs
+                 ============================================================= -->
+            <div class="md-tabs fade-in-visible visible">
+                <button class="md-tab active" data-tab="services" onclick="switchTab('services')">
+                    🛠️ Services &amp; Pricing
+                </button>
+                <button class="md-tab" data-tab="availability" onclick="switchTab('availability')">
+                    📅 Availability
+                </button>
+                <button class="md-tab" data-tab="reviews" onclick="switchTab('reviews')">
+                    ⭐ Reviews
+                </button>
+                <button class="md-tab" data-tab="about" onclick="switchTab('about')">
+                    ℹ️ About
+                </button>
+            </div>
+
+            <!-- Tab: Services & Pricing -->
+            <div class="md-tab-content active" id="tab-services">
+                <div class="md-section glass fade-in-visible visible">
+                    <div class="section-header">
+                        <h2>🛠️ <span class="gradient-text">Services &amp; Pricing</span></h2>
+                        <p>Services offered by this mechanic with estimated prices and duration</p>
+                    </div>
+                    <div id="md-services-list">
+                        <div style="text-align:center;padding:2rem;color:var(--text-muted);">
+                            <div class="loader" style="width:24px;height:24px;border-width:2px;margin:0 auto 0.5rem;"></div>
+                            Loading services...
+                        </div>
+                    </div>
+                    <div class="md-services-note glass-light" id="md-services-note" style="display:none;margin-top:1rem;padding:0.75rem 1rem;font-size:0.85rem;color:var(--text-muted);border-radius:10px;text-align:center;">
+                        <span>💡 Prices are estimates. Contact the mechanic for exact pricing.</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Availability -->
+            <div class="md-tab-content" id="tab-availability">
+                <div class="md-section glass fade-in-visible visible">
+                    <div class="section-header">
+                        <h2>📅 <span class="gradient-text">Weekly Availability</span></h2>
+                        <p>Regular working hours — <span id="md-avail-status" style="color:var(--success);font-weight:600;">Open now</span></p>
+                    </div>
+                    <div id="md-availability-grid" class="md-avail-grid">
+                        <div style="text-align:center;padding:2rem;color:var(--text-muted);grid-column:1/-1;">
+                            <div class="loader" style="width:24px;height:24px;border-width:2px;margin:0 auto 0.5rem;"></div>
+                            Loading availability...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Reviews -->
+            <div class="md-tab-content" id="tab-reviews">
+                <div class="md-section glass fade-in-visible visible">
+                    <div class="section-header">
+                        <h2>⭐ <span class="gradient-text">Customer Reviews</span></h2>
+                        <p>What customers are saying about this mechanic</p>
+                    </div>
+                    <div class="md-reviews-summary" id="md-reviews-summary">
+                        <div class="md-review-score">
+                            <span class="md-review-score-num" id="md-review-score-num">0.0</span>
+                            <div class="md-review-score-stars" id="md-review-score-stars">⭐⭐⭐⭐⭐</div>
+                            <span class="md-review-score-count" id="md-review-score-count">0 reviews</span>
+                        </div>
+                        <div class="md-review-bars" id="md-review-bars">
+                            <div class="md-review-bar-row"><span>5 ★</span><div class="md-bar"><div class="md-bar-fill" style="width:0%"></div></div><span class="md-bar-pct">0%</span></div>
+                            <div class="md-review-bar-row"><span>4 ★</span><div class="md-bar"><div class="md-bar-fill" style="width:0%"></div></div><span class="md-bar-pct">0%</span></div>
+                            <div class="md-review-bar-row"><span>3 ★</span><div class="md-bar"><div class="md-bar-fill" style="width:0%"></div></div><span class="md-bar-pct">0%</span></div>
+                            <div class="md-review-bar-row"><span>2 ★</span><div class="md-bar"><div class="md-bar-fill" style="width:0%"></div></div><span class="md-bar-pct">0%</span></div>
+                            <div class="md-review-bar-row"><span>1 ★</span><div class="md-bar"><div class="md-bar-fill" style="width:0%"></div></div><span class="md-bar-pct">0%</span></div>
+                        </div>
+                    </div>
+
+                    <!-- =============================================================
+                         Review Submission Form
+                         ============================================================= -->
+                    <div class="md-review-form glass-light" id="md-review-form" style="display:none;">
+                        <h4 style="margin:0 0 0.75rem;font-size:1rem;">Write a Review</h4>
+                        <div class="md-rating-select" id="md-rating-select">
+                            <span class="md-star" data-value="1">☆</span>
+                            <span class="md-star" data-value="2">☆</span>
+                            <span class="md-star" data-value="3">☆</span>
+                            <span class="md-star" data-value="4">☆</span>
+                            <span class="md-star" data-value="5">☆</span>
+                            <span class="md-rating-select-label" id="md-rating-select-label">Select rating</span>
+                        </div>
+                        <textarea id="md-review-comment" class="glass-input" rows="3" placeholder="Share your experience..." style="margin-top:0.5rem;width:100%;resize:vertical;"></textarea>
+                        <div class="md-review-upload-row" style="display:flex;align-items:center;gap:0.75rem;margin-top:0.5rem;flex-wrap:wrap;">
+                            <label class="btn-upload" for="md-review-images">
+                                📷 Upload Photos
+                                <input type="file" id="md-review-images" accept="image/*" multiple style="display:none;" onchange="handleReviewImageSelect(event)" />
+                            </label>
+                            <div class="md-review-file-names" id="md-review-file-names" style="font-size:0.8rem;color:var(--text-muted);"></div>
+                        </div>
+                        <button class="btn-primary" onclick="submitReview()" style="margin-top:0.75rem;width:100%;" id="md-review-submit-btn">
+                            ⭐ Submit Review
+                        </button>
+                        <div id="md-review-form-error" style="color:var(--error);font-size:0.85rem;margin-top:0.5rem;display:none;"></div>
+                    </div>
+
+                    <div id="md-reviews-list">
+                        <div style="text-align:center;padding:2rem;color:var(--text-muted);">
+                            <div class="loader" style="width:24px;height:24px;border-width:2px;margin:0 auto 0.5rem;"></div>
+                            Loading reviews...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: About -->
+            <div class="md-tab-content" id="tab-about">
+                <div class="md-section glass fade-in-visible visible">
+                    <div class="section-header">
+                        <h2>ℹ️ <span class="gradient-text">About This Shop</span></h2>
+                        <p>Detailed information about the mechanic</p>
+                    </div>
+                    <div class="md-about-grid">
+                        <div class="md-about-item">
+                            <span class="md-about-label">Shop Name</span>
+                            <span class="md-about-value" id="md-about-name">—</span>
+                        </div>
+                        <div class="md-about-item">
+                            <span class="md-about-label">Owner</span>
+                            <span class="md-about-value" id="md-about-owner">—</span>
+                        </div>
+                        <div class="md-about-item">
+                            <span class="md-about-label">Phone</span>
+                            <span class="md-about-value" id="md-about-phone">—</span>
+                        </div>
+                        <div class="md-about-item">
+                            <span class="md-about-label">Email</span>
+                            <span class="md-about-value" id="md-about-email">—</span>
+                        </div>
+                        <div class="md-about-item">
+                            <span class="md-about-label">Specialty</span>
+                            <span class="md-about-value" id="md-about-specialty">—</span>
+                        </div>
+                        <div class="md-about-item">
+                            <span class="md-about-label">Experience</span>
+                            <span class="md-about-value" id="md-about-experience">—</span>
+                        </div>
+                        <div class="md-about-item">
+                            <span class="md-about-label">Address</span>
+                            <span class="md-about-value" id="md-about-address">—</span>
+                        </div>
+                        <div class="md-about-item">
+                            <span class="md-about-label">Home Service</span>
+                            <span class="md-about-value" id="md-about-home">—</span>
+                        </div>
+                        <div class="md-about-item" style="grid-column:1/-1;">
+                            <span class="md-about-label">Description</span>
+                            <span class="md-about-value" id="md-about-desc">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Map -->
+                <div class="md-section glass fade-in-visible visible" style="margin-top:1.5rem;">
+                    <div class="section-header">
+                        <h2>🗺️ <span class="gradient-text">Location</span></h2>
+                        <p>Find the shop on the map</p>
+                    </div>
+                    <div id="md-map-container" class="map-container" style="height:350px;">
+                        <div class="map-loading">
+                            <div class="loader" style="width:32px;height:32px;border-width:3px;margin:0 auto 0.75rem;"></div>
+                            <p style="color:var(--text-muted);">Loading map...</p>
+                        </div>
+                    </div>
+                    <div class="md-map-actions" style="display:flex;gap:0.75rem;margin-top:0.75rem;flex-wrap:wrap;">
+                        <a id="md-map-dir" href="#" target="_blank" class="btn-map-action btn-map-primary" style="flex:1;justify-content:center;">
+                            🗺️ Get Directions
+                        </a>
+                        <a id="md-map-call" href="tel:" class="btn-map-action" style="flex:1;justify-content:center;">
+                            📞 Call Shop
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- /details-content -->
+
+    </main>
+
+    <!-- =========================================================================
+         Booking Modal
+         ========================================================================= -->
+    <div class="modal-overlay" id="booking-modal">
+        <div class="modal glass" style="max-width:550px;">
+            <button class="modal-close" onclick="closeBookingModal()">✕</button>
+            <div style="text-align:center;margin-bottom:1.5rem;">
+                <div style="font-size:3rem;margin-bottom:0.5rem;">📅</div>
+                <h2>Book a Service</h2>
+                <p style="color:var(--text-muted);font-size:0.9rem;" id="booking-modal-shop">Booking at <strong>—</strong></p>
+            </div>
+            <div class="booking-form">
+                <div class="form-group">
+                    <label>Select Service</label>
+                    <select id="booking-service" class="glass-input">
+                        <option value="">— Select a service —</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Vehicle Type</label>
+                    <div style="display:flex;gap:0.75rem;">
+                        <label class="radio-card" style="flex:1;">
+                            <input type="radio" name="vehicleType" value="BIKE" checked>
+                            <span>🏍️ Bike</span>
+                        </label>
+                        <label class="radio-card" style="flex:1;">
+                            <input type="radio" name="vehicleType" value="CAR">
+                            <span>🚗 Car</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Vehicle Model</label>
+                    <input type="text" id="booking-vehicle-model" class="glass-input" placeholder="e.g., Honda City, Royal Enfield" />
+                </div>
+                <div class="form-group">
+                    <label>Vehicle Number</label>
+                    <input type="text" id="booking-vehicle-number" class="glass-input" placeholder="e.g., MH01AB1234" />
+                </div>
+                <div class="form-group">
+                    <label>Preferred Date</label>
+                    <input type="date" id="booking-date" class="glass-input" />
+                </div>
+                <div class="form-group">
+                    <label>Description / Issue</label>
+                    <textarea id="booking-desc" class="glass-input" rows="3" placeholder="Describe your vehicle issue..."></textarea>
+                </div>
+                <button class="btn-primary" onclick="submitBooking()" style="width:100%;">
+                    📅 Confirm Booking
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         Chat Modal
+         ========================================================================= -->
+    <div class="modal-overlay" id="chat-modal">
+        <div class="modal glass" style="max-width:450px;max-height:600px;display:flex;flex-direction:column;">
+            <button class="modal-close" onclick="closeChatModal()">✕</button>
+            <div style="text-align:center;margin-bottom:1rem;flex-shrink:0;">
+                <div style="font-size:2rem;margin-bottom:0.25rem;">💬</div>
+                <h3 style="margin:0;">Chat with <span id="chat-shop-name">Mechanic</span></h3>
+                <p style="color:var(--text-muted);font-size:0.8rem;margin:0;">Typically replies within a few minutes</p>
+            </div>
+            <div class="chat-messages" id="chat-messages" style="flex:1;overflow-y:auto;padding:0.5rem;margin-bottom:0.75rem;background:rgba(0,0,0,0.15);border-radius:12px;min-height:200px;display:flex;flex-direction:column;gap:0.5rem;">
+                <div class="chat-msg chat-msg-system">
+                    <div class="chat-msg-text">👋 Hello! Welcome to <strong id="chat-greeting-name">Mechanic Shop</strong>. How can we help you today?</div>
+                    <div class="chat-msg-time">Just now</div>
+                </div>
+            </div>
+            <div class="chat-input-row" style="display:flex;gap:0.5rem;flex-shrink:0;">
+                <input type="text" id="chat-input" class="glass-input" placeholder="Type your message..." style="flex:1;" onkeypress="if(event.key==='Enter') sendChatMessage()" />
+                <button class="btn-primary" onclick="sendChatMessage()" style="padding:0.6rem 1rem;">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         Footer
+         ========================================================================= -->
+    <footer class="footer dashboard-footer">
+        <div class="footer-bottom" style="max-width:1280px;margin:0 auto;padding:1.5rem 0 0;border-top:1px solid rgba(255,255,255,0.05);">
+            <p>&copy; 2024 MechanicFinderPro. Built with ❤️ by Java_Babu</p>
+            <div class="footer-social">
+                <a href="#" aria-label="GitHub"><i class="fab fa-github"></i></a>
+                <a href="#" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- =========================================================================
+         JavaScript
+         ========================================================================= -->
+    <script src="/js/app.js"></script>
+    <script src="/js/dashboard.js"></script>
+    <script src="/js/mechanic-details.js"></script>
+</body>
+</html>

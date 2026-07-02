@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel — MechanicFinderPro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
+</head>
+<body class="dashboard-body dark-mode admin-body">
+    <div class="bg-animation dashboard-bg">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- =====================================================================
+         Admin Layout
+         ===================================================================== -->
+    <div class="admin-layout">
+
+        <!-- Sidebar -->
+        <aside class="admin-sidebar" id="admin-sidebar">
+            <div class="admin-sidebar-header">
+                <a href="/dashboard" class="nav-logo" style="margin:0;">
+                    <div class="logo-icon">🔧</div>
+                    <span>Admin</span>
+                </a>
+            </div>
+            <nav class="admin-sidebar-nav">
+                <a class="admin-nav-item active" data-section="dashboard" onclick="switchSection('dashboard')">
+                    <span class="admin-nav-icon">📊</span> Dashboard
+                </a>
+                <a class="admin-nav-item" data-section="users" onclick="switchSection('users')">
+                    <span class="admin-nav-icon">👥</span> Users
+                </a>
+                <a class="admin-nav-item" data-section="mechanics" onclick="switchSection('mechanics')">
+                    <span class="admin-nav-icon">🔧</span> Mechanics
+                </a>
+                <a class="admin-nav-item" data-section="bookings" onclick="switchSection('bookings')">
+                    <span class="admin-nav-icon">📅</span> Bookings
+                </a>
+                <a class="admin-nav-item" data-section="reviews" onclick="switchSection('reviews')">
+                    <span class="admin-nav-icon">⭐</span> Reviews
+                </a>
+                <div class="admin-nav-divider"></div>
+                <a class="admin-nav-item" data-section="bike-companies" onclick="switchSection('bike-companies')">
+                    <span class="admin-nav-icon">🏍️</span> Bike Companies
+                </a>
+                <a class="admin-nav-item" data-section="bike-models" onclick="switchSection('bike-models')">
+                    <span class="admin-nav-icon">🏍️</span> Bike Models
+                </a>
+                <a class="admin-nav-item" data-section="bike-issues" onclick="switchSection('bike-issues')">
+                    <span class="admin-nav-icon">⚠️</span> Bike Issues
+                </a>
+                <div class="admin-nav-divider"></div>
+                <a class="admin-nav-item" data-section="car-companies" onclick="switchSection('car-companies')">
+                    <span class="admin-nav-icon">🚗</span> Car Companies
+                </a>
+                <a class="admin-nav-item" data-section="car-models" onclick="switchSection('car-models')">
+                    <span class="admin-nav-icon">🚗</span> Car Models
+                </a>
+                <a class="admin-nav-item" data-section="car-issues" onclick="switchSection('car-issues')">
+                    <span class="admin-nav-icon">⚠️</span> Car Issues
+                </a>
+                <div class="admin-nav-divider"></div>
+                <a class="admin-nav-item" data-section="reports" onclick="switchSection('reports')">
+                    <span class="admin-nav-icon">📈</span> Reports
+                </a>
+                <a href="/dashboard" class="admin-nav-item">
+                    <span class="admin-nav-icon">←</span> Back to App
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="admin-main">
+
+            <!-- Top Bar -->
+            <div class="admin-topbar">
+                <button class="admin-menu-btn" onclick="toggleAdminSidebar()">☰</button>
+                <h2 class="admin-page-title" id="admin-page-title">📊 Dashboard</h2>
+                <div class="admin-topbar-right">
+                    <button class="btn-login theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
+                        <span id="theme-icon">🌙</span>
+                    </button>
+                    <span style="color:var(--text-muted);font-size:0.85rem;" id="admin-user-label">👋 Admin</span>
+                </div>
+            </div>
+
+            <!-- =============================================================
+                 Section: Dashboard
+                 ============================================================= -->
+            <div class="admin-section active" id="section-dashboard">
+                <div class="admin-stats-grid" id="admin-stats-grid">
+                    <div class="admin-stat-card glass"><div class="stat-loader"></div></div>
+                    <div class="admin-stat-card glass"><div class="stat-loader"></div></div>
+                    <div class="admin-stat-card glass"><div class="stat-loader"></div></div>
+                    <div class="admin-stat-card glass"><div class="stat-loader"></div></div>
+                </div>
+                <div class="admin-charts-row">
+                    <div class="admin-chart-card glass">
+                        <h3>📈 Bookings Over Time (30 days)</h3>
+                        <canvas id="chart-bookings" height="200"></canvas>
+                    </div>
+                    <div class="admin-chart-card glass">
+                        <h3>📊 Booking Status Distribution</h3>
+                        <canvas id="chart-status" height="200"></canvas>
+                    </div>
+                </div>
+                <div class="admin-charts-row">
+                    <div class="admin-chart-card glass">
+                        <h3>👥 User Growth (Monthly)</h3>
+                        <canvas id="chart-users" height="200"></canvas>
+                    </div>
+                    <div class="admin-chart-card glass">
+                        <h3>🏆 Top Mechanics</h3>
+                        <div id="admin-top-mechanics" style="padding:0.5rem 0;">
+                            <div style="text-align:center;color:var(--text-muted);padding:2rem;">Loading...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- =============================================================
+                 Section: Users
+                 ============================================================= -->
+            <div class="admin-section" id="section-users">
+                <div class="admin-toolbar">
+                    <h3>👥 Manage Users</h3>
+                    <div class="admin-toolbar-actions">
+                        <input type="text" id="users-search" class="glass-input admin-search" placeholder="Search users..." onkeyup="loadUsers()" />
+                        <button class="btn-primary btn-sm" onclick="loadUsers()">🔄 Refresh</button>
+                    </div>
+                </div>
+                <div class="admin-table-container">
+                    <table class="admin-table">
+                        <thead><tr>
+                            <th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th>
+                        </tr></thead>
+                        <tbody id="users-tbody"></tbody>
+                    </table>
+                </div>
+                <div class="admin-pagination" id="users-pagination"></div>
+            </div>
+
+            <!-- =============================================================
+                 Section: Mechanics
+                 ============================================================= -->
+            <div class="admin-section" id="section-mechanics">
+                <div class="admin-toolbar">
+                    <h3>🔧 Manage Mechanics</h3>
+                    <div class="admin-toolbar-actions">
+                        <input type="text" id="mechanics-search" class="glass-input admin-search" placeholder="Search mechanics..." onkeyup="loadMechanics()" />
+                        <button class="btn-primary btn-sm" onclick="loadMechanics()">🔄 Refresh</button>
+                    </div>
+                </div>
+                <div class="admin-table-container">
+                    <table class="admin-table">
+                        <thead><tr>
+                            <th>ID</th><th>Shop</th><th>Owner</th><th>Phone</th><th>City</th><th>Rating</th><th>Verified</th><th>Active</th><th>Actions</th>
+                        </tr></thead>
+                        <tbody id="mechanics-tbody"></tbody>
+                    </table>
+                </div>
+                <div class="admin-pagination" id="mechanics-pagination"></div>
+            </div>
+
+            <!-- =============================================================
+                 Section: Bookings
+                 ============================================================= -->
+            <div class="admin-section" id="section-bookings">
+                <div class="admin-toolbar">
+                    <h3>📅 Manage Bookings</h3>
+                    <div class="admin-toolbar-actions">
+                        <select id="bookings-status-filter" class="glass-input admin-search" onchange="loadBookings()">
+                            <option value="">All Status</option>
+                            <option value="PENDING">Pending</option>
+                            <option value="CONFIRMED">Confirmed</option>
+                            <option value="IN_PROGRESS">In Progress</option>
+                            <option value="COMPLETED">Completed</option>
+                            <option value="CANCELLED">Cancelled</option>
+                        </select>
+                        <button class="btn-primary btn-sm" onclick="loadBookings()">🔄 Refresh</button>
+                    </div>
+                </div>
+                <div class="admin-table-container">
+                    <table class="admin-table">
+                        <thead><tr>
+                            <th>ID</th><th>Customer</th><th>Mechanic</th><th>Vehicle</th><th>Date</th><th>Status</th><th>Actions</th>
+                        </tr></thead>
+                        <tbody id="bookings-tbody"></tbody>
+                    </table>
+                </div>
+                <div class="admin-pagination" id="bookings-pagination"></div>
+            </div>
+
+            <!-- =============================================================
+                 Section: Reviews
+                 ============================================================= -->
+            <div class="admin-section" id="section-reviews">
+                <div class="admin-toolbar">
+                    <h3>⭐ Manage Reviews</h3>
+                    <button class="btn-primary btn-sm" onclick="loadReviews()">🔄 Refresh</button>
+                </div>
+                <div class="admin-table-container">
+                    <table class="admin-table">
+                        <thead><tr>
+                            <th>ID</th><th>User</th><th>Mechanic</th><th>Rating</th><th>Comment</th><th>Date</th><th>Actions</th>
+                        </tr></thead>
+                        <tbody id="reviews-tbody"></tbody>
+                    </table>
+                </div>
+                <div class="admin-pagination" id="reviews-pagination"></div>
+            </div>
+
+            <!-- =============================================================
+                 Section: Bike Companies
+                 ============================================================= -->
+            <div class="admin-section" id="section-bike-companies">
+                <div class="admin-toolbar">
+                    <h3>🏍️ Bike Companies</h3>
+                    <button class="btn-primary btn-sm" onclick="showBikeCompanyModal()">+ Add Company</button>
+                </div>
+                <div class="admin-table-container">
+                    <table class="admin-table">
+                        <thead><tr><th>ID</th><th>Name</th><th>Actions</th></tr></thead>
+                        <tbody id="bike-companies-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- =============================================================
+                 Section: Bike Models
+                 ============================================================= -->
+            <div class="admin-section" id="section-bike-models">
+                <div class="admin-toolbar">
+                    <h3>🏍️ Bike Models</h3>
+                    <button class="btn-primary btn-sm" onclick="showBikeModelModal()">+ Add Model</button>
+                </div>
+                <div class="admin-table-container">
+                    <table class="admin-table">
+                        <thead><tr><th>ID</th><th>Company</th><th>Name</th><th>Actions</th></tr></thead>
+                        <tbody id="bike-models-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- =============================================================
+                 Section: Bike Issues
+                 ============================================================= -->
+            <div class="admin-section" id="section-bike-issues">
+                <div class="admin-toolbar">
+                    <h3>⚠️ Bike Common Issues</h3>
+                    <button class="btn-primary btn-sm" onclick="showBikeIssueModal()">+ Add Issue</button>
+                </div>
+                <div class="admin-table-container">
+                    <table class="admin-table">
+                        <thead><tr><th>ID</th><th>Problem</th><th>Category</th><th>Severity</th><th>Actions</th></tr></thead>
+                        <tbody id="bike-issues-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- =============================================================
+                 Section: Car Companies
+                 ============================================================= -->
+            <div class="admin-section" id="section-car-companies">
+                <div class="admin-toolbar">
+                    <h3>🚗 Car Companies</h3>
+                    <button class="btn-primary btn-sm" onclick="showCarCompanyModal()">+ Add Company</button>
+                </div>
+                <div class="admin-table-container">
+                    <table class="admin-table">
+                        <thead><tr><th>ID</th><th>Name</th><th>Actions</th></tr></thead>
+                        <tbody id="car-companies-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- =============================================================
+                 Section: Car Models
+                 ============================================================= -->
+            <div class="admin-section" id="section-car-models">
+                <div class="admin-toolbar">
+                    <h3>🚗 Car Models</h3>
+                    <button class="btn-primary btn-sm" onclick="showCarModelModal()">+ Add Model</button>
+                </div>
+                <div class="admin-table-container">
+                    <table class="admin-table">
+                        <thead><tr><th>ID</th><th>Company</th><th>Name</th><th>Actions</th></tr></thead>
+                        <tbody id="car-models-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- =============================================================
+                 Section: Car Issues
+                 ============================================================= -->
+            <div class="admin-section" id="section-car-issues">
+                <div class="admin-toolbar">
+                    <h3>⚠️ Car Common Issues</h3>
+                    <button class="btn-primary btn-sm" onclick="showCarIssueModal()">+ Add Issue</button>
+                </div>
+                <div class="admin-table-container">
+                    <table class="admin-table">
+                        <thead><tr><th>ID</th><th>Problem</th><th>Category</th><th>Severity</th><th>Actions</th></tr></thead>
+                        <tbody id="car-issues-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- =============================================================
+                 Section: Reports
+                 ============================================================= -->
+            <div class="admin-section" id="section-reports">
+                <div class="admin-toolbar"><h3>📈 Reports</h3></div>
+                <div class="admin-reports-grid">
+                    <div class="glass report-card" onclick="exportReport('bookings')">
+                        <div style="font-size:3rem;">📅</div>
+                        <h4>Bookings Report</h4>
+                        <p style="color:var(--text-muted);font-size:0.85rem;">Download all bookings data as CSV</p>
+                    </div>
+                    <div class="glass report-card" onclick="exportReport('mechanics')">
+                        <div style="font-size:3rem;">🔧</div>
+                        <h4>Mechanics Report</h4>
+                        <p style="color:var(--text-muted);font-size:0.85rem;">Download all mechanics data as CSV</p>
+                    </div>
+                    <div class="glass report-card" onclick="exportReport('users')">
+                        <div style="font-size:3rem;">👥</div>
+                        <h4>Users Report</h4>
+                        <p style="color:var(--text-muted);font-size:0.85rem;">Download all users data as CSV</p>
+                    </div>
+                    <div class="glass report-card" onclick="exportReport('reviews')">
+                        <div style="font-size:3rem;">⭐</div>
+                        <h4>Reviews Report</h4>
+                        <p style="color:var(--text-muted);font-size:0.85rem;">Download all reviews data as CSV</p>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         Generic CRUD Modal
+         ===================================================================== -->
+    <div class="modal-overlay" id="admin-crud-modal">
+        <div class="modal glass" style="max-width:500px;">
+            <button class="modal-close" onclick="closeAdminModal()">✕</button>
+            <h3 id="admin-modal-title">Add New</h3>
+            <div id="admin-modal-body"></div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         Footer
+         ===================================================================== -->
+    <footer class="footer dashboard-footer" style="margin-top:0;">
+        <div class="footer-bottom" style="max-width:1280px;margin:0 auto;padding:1rem 0;border-top:1px solid rgba(255,255,255,0.05);">
+            <p>&copy; 2024 MechanicFinderPro Admin Panel</p>
+        </div>
+    </footer>
+
+    <!-- =====================================================================
+         Scripts
+         ===================================================================== -->
+    <script src="/js/app.js"></script>
+    <script src="/js/dashboard.js"></script>
+    <script src="/js/admin-panel.js"></script>
+</body>
+</html>
